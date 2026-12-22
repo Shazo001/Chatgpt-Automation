@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     web.evaluateJavascript(js,r->{if(r!=null&&r.contains("NO_PASSWORD_FIELD")){status.setText("Automatic login unavailable. Trying saved macro…");runMacro();}else status.setText("Submitting automatic login…");});
     new Handler().postDelayed(this::extract,2500);
   }
-  void extract(){if(web==null)return;web.evaluateJavascript("(function(){return [...document.querySelectorAll('table')].map(t=>t.innerText).join('\\n\\n')||document.body.innerText.slice(0,6000)})()",r->{try{String s=org.json.JSONTokener.stringToValue(r).toString();devices.setText("ROUTER / CONNECTED DEVICES\n"+s);}catch(Exception e){devices.setText("Router loaded. Use Status or Online Devices in the router page.");}});}
+  void extract(){if(web==null)return;web.evaluateJavascript("(function(){return [...document.querySelectorAll('table')].map(t=>t.innerText).join('\\n\\n')||document.body.innerText.slice(0,6000)})()",r->{try{String s=new org.json.JSONTokener(r).nextValue().toString();devices.setText("ROUTER / CONNECTED DEVICES\n"+s);}catch(Exception e){devices.setText("Router loaded. Use Status or Online Devices in the router page.");}});}
   void openSection(String label){web.evaluateJavascript("(function(){let a=[...document.querySelectorAll('a,button,li,span')].find(x=>(x.innerText||'').trim().toLowerCase().includes("+org.json.JSONObject.quote(label.toLowerCase())+"));if(a)a.click();return !!a})()",r->status.setText("Opening "+label+"…"));}
   void settings(){
     LinearLayout box=new LinearLayout(this);box.setPadding(16,8,16,8);box.setOrientation(1);
