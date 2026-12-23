@@ -31,3 +31,5 @@ jobs:
           path: Hasina-Runner-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+# Build the standalone game module only.
