@@ -1,5 +1,4 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
 rootProject.name = 'TendaF3Manager'
-include ':app'
-include ':runner'
+include ':app', ':runner', ':hasina3d'
