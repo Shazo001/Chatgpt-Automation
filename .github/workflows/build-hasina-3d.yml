@@ -1,0 +1,32 @@
+name: Build Hasina 3D Dash APK
+on:
+  push:
+    branches: [ hasina-3d-game ]
+    paths:
+      - 'hasina3d/**'
+      - 'settings.gradle'
+      - '.github/workflows/build-hasina-3d.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build standalone 3D game
+        run: gradle :hasina3d:assembleDebug --no-daemon
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hasina-3D-Dash-APK
+          path: hasina3d/build/outputs/apk/debug/hasina3d-debug.apk
+          if-no-files-found: error
+          retention-days: 30
