@@ -21,7 +21,7 @@ public final class RunnerRenderer implements GLSurfaceView.Renderer {
  public void action(int d){if(state!=1){start();return;}if(d>0&&jump<.05f)jv=8.5f;else if(d<0)slide=.8f;}
  public void start(){lane=1;px=0;jump=jv=slide=time=road=0;score=0;speed=11;obstacles.clear();for(int i=0;i<25;i++)obstacles.add(new Obstacle(rng.nextInt(3),rng.nextInt(4),-20-i*9));state=1;}
  @Override public void onSurfaceCreated(GL10 g,EGLConfig c){
-  GLES20.glClearColor(.48f,.70f,.78f,1);GLES20.glEnable(GLES20.GL_DEPTH_TEST);GLES20.glEnable(GLES20.GL_CULL_FACE);GLES20.glCullFace(GLES20.GL_BACK);
+  GLES20.glClearColor(.48f,.70f,.78f,1);GLES20.glEnable(GLES20.GL_DEPTH_TEST);GLES20.glDisable(GLES20.GL_CULL_FACE);
   String vs="uniform mat4 uM;uniform mat4 uV;attribute vec3 aP;attribute vec3 aN;varying vec3 n;varying vec3 w;void main(){vec4 q=uM*vec4(aP,1.);w=q.xyz;n=mat3(uM)*aN;gl_Position=uV*vec4(aP,1.);}";
   String fs="precision mediump float;uniform vec4 uC;uniform vec3 uL;varying vec3 n;varying vec3 w;void main(){float d=max(dot(normalize(n),normalize(uL-w)),0.);float k=.32+.68*d;gl_FragColor=vec4(uC.rgb*k,uC.a);}";
   int v=shader(35633,vs),f=shader(35632,fs);program=GLES20.glCreateProgram();GLES20.glAttachShader(program,v);GLES20.glAttachShader(program,f);GLES20.glLinkProgram(program);int[] ok={0};GLES20.glGetProgramiv(program,35714,ok,0);if(ok[0]==0)throw new RuntimeException(GLES20.glGetProgramInfoLog(program));
@@ -36,8 +36,20 @@ public final class RunnerRenderer implements GLSurfaceView.Renderer {
  private float[] sp(double p,double t){float x=(float)(Math.sin(p)*Math.cos(t)),y=(float)Math.cos(p),z=(float)(Math.sin(p)*Math.sin(t));return new float[]{x,y,z,x,y,z};}
  private FloatBuffer cylinder(int n){ArrayList<Float>a=new ArrayList<>();for(int i=0;i<n;i++){double p=i*2*Math.PI/n,q=(i+1)*2*Math.PI/n;float[]a0=cy(p,0),a1=cy(q,0),b0=cy(p,1),b1=cy(q,1);tri(a,a0,b0,b1);tri(a,a0,b1,a1);}return buffer(arr(a));}
  private float[] cy(double p,float y){float x=(float)Math.cos(p),z=(float)Math.sin(p);return new float[]{x,y,z,x,0,z};}
- private FloatBuffer cube(){ArrayList<Float>a=new ArrayList<>();face(a,-1,-1,1,1,-1,1,1,1,1,-1,1,1,1,1,1,1,1);face(a,1,-1,-1,-1,-1,-1,-1,1,-1,1,-1,-1,-1,1,-1,1,1,-1);face(a,-1,-1,-1,-1,-1,1,-1,1,1,-1,-1,-1,-1,1,1,-1,1,-1);face(a,1,-1,1,1,-1,-1,1,1,-1,1,-1,1,1,1,-1,1,1,1);face(a,-1,1,1,1,1,1,1,1,-1,-1,1,1,1,1,-1,-1,1,-1);face(a,-1,-1,-1,1,-1,-1,1,-1,1,-1,-1,-1,1,-1,1,-1,1,1);return buffer(arr(a));}
- private void face(ArrayList<Float>a,float ax,float ay,float az,float bx,float by,float bz,float cx,float cy,float cz,float dx,float dy,float dz,float ex,float ey,float ez,float fx,float fy,float fz){float nx=(float)((by-ay)*(cz-az)-(bz-az)*(cy-ay)),ny=(float)((bz-az)*(cx-ax)-(bx-ax)*(cz-az)),nz=(float)((bx-ax)*(cy-ay)-(by-ay)*(cx-ax));float l=(float)Math.sqrt(nx*nx+ny*ny+nz*nz);nx/=l;ny/=l;nz/=l;float[]A={ax,ay,az,nx,ny,nz},B={bx,by,bz,nx,ny,nz},C={cx,cy,cz,nx,ny,nz},D={dx,dy,dz,nx,ny,nz},E={ex,ey,ez,nx,ny,nz},F={fx,fy,fz,nx,ny,nz};tri(a,A,B,C);tri(a,A,C,D);tri(a,D,C,E);tri(a,D,E,F);}
+ private FloatBuffer cube(){
+  ArrayList<Float>a=new ArrayList<>();
+  quad(a,new float[]{-1,-1,1},new float[]{1,-1,1},new float[]{1,1,1},new float[]{-1,1,1},0,0,1);
+  quad(a,new float[]{1,-1,-1},new float[]{-1,-1,-1},new float[]{-1,1,-1},new float[]{1,1,-1},0,0,-1);
+  quad(a,new float[]{-1,-1,-1},new float[]{-1,-1,1},new float[]{-1,1,1},new float[]{-1,1,-1},-1,0,0);
+  quad(a,new float[]{1,-1,1},new float[]{1,-1,-1},new float[]{1,1,-1},new float[]{1,1,1},1,0,0);
+  quad(a,new float[]{-1,1,1},new float[]{1,1,1},new float[]{1,1,-1},new float[]{-1,1,-1},0,1,0);
+  quad(a,new float[]{-1,-1,-1},new float[]{1,-1,-1},new float[]{1,-1,1},new float[]{-1,-1,1},0,-1,0);
+  return buffer(arr(a));
+ }
+ private void quad(ArrayList<Float>a,float[]A,float[]B,float[]C,float[]D,float nx,float ny,float nz){
+  float[]a0={A[0],A[1],A[2],nx,ny,nz},b0={B[0],B[1],B[2],nx,ny,nz},c0={C[0],C[1],C[2],nx,ny,nz},d0={D[0],D[1],D[2],nx,ny,nz};
+  tri(a,a0,b0,c0);tri(a,a0,c0,d0);
+ }
  @Override public void onSurfaceChanged(GL10 g,int w,int h){GLES20.glViewport(0,0,w,h);Matrix.perspectiveM(proj,0,56,(float)w/Math.max(1,h),.1f,200);Matrix.setLookAtM(view,0,0,5.2f,11,0,1.1f,-8,0,1,0);Matrix.multiplyMM(vp,0,proj,0,view,0);}
  @Override public void onDrawFrame(GL10 g){float now=System.nanoTime()/1e9f,dt=last==0?.016f:Math.min(.05f,now-last);last=now;GLES20.glClear(16640);if(state==1)update(dt);GLES20.glUseProgram(program);GLES20.glEnableVertexAttribArray(ap);GLES20.glEnableVertexAttribArray(an);GLES20.glUniform3f(ul,-8,16,5);world();for(Obstacle o:obstacles)obstacle(o);person();GLES20.glDisableVertexAttribArray(ap);GLES20.glDisableVertexAttribArray(an);}
  private void update(float d){time+=d;speed=Math.min(20,11+time*.17f);road=(road+speed*d)%4.5f;score+=(int)(speed*d*2.5f);px+=((lane-1)*2.15f-px)*Math.min(1,d*10);if(jump>0||jv>0){jump+=jv*d;jv-=20*d;if(jump<0){jump=jv=0;}}if(slide>0)slide-=d;for(Obstacle o:obstacles){o.z+=speed*d;if(o.z>7){o.z=-210-rng.nextFloat()*55;o.lane=rng.nextInt(3);o.type=rng.nextInt(4);}if(o.lane==lane&&o.z>-.8f&&o.z<.65f){if(o.type==3){score+=25;o.z=-220;}else if(!((o.type==0&&jump>.85f)||(o.type==2&&slide>.1f)))state=2;}}}
