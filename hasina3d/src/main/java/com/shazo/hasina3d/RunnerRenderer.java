@@ -17,6 +17,7 @@ public final class RunnerRenderer implements GLSurfaceView.Renderer {
  private volatile int lane=1,state=0,score=0; private float px=0,jump=0,jv=0,slide=0,time=0,speed=11,road=0,last;
  private static final int SKIN=0xffc98d70,HAIR=0xff28201d,GREEN=0xff08784e,RED=0xffe43d47;
  private static final class Obstacle {int lane,type;float z;Obstacle(int l,int t,float z){lane=l;type=t;this.z=z;}}
+ public int state(){return state;} public int score(){return score;}
  public void lane(int d){if(state==1)lane=Math.max(0,Math.min(2,lane+d));}
  public void action(int d){if(state!=1){start();return;}if(d>0&&jump<.05f)jv=8.5f;else if(d<0)slide=.8f;}
  public void start(){lane=1;px=0;jump=jv=slide=time=road=0;score=0;speed=11;obstacles.clear();for(int i=0;i<25;i++)obstacles.add(new Obstacle(rng.nextInt(3),rng.nextInt(4),-20-i*9));state=1;}
