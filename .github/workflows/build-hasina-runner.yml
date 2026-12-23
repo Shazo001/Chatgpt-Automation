@@ -1,7 +1,7 @@
 name: Build Hasina Runner APK
 on:
   push:
-    branches: [ hasina-runner ]
+    branches: [ hasina-runner, hasina-runner-remake ]
   workflow_dispatch:
 permissions:
   contents: read

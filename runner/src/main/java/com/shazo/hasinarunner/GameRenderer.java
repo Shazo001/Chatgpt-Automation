@@ -1,6 +1,10 @@
 package com.shazo.hasinarunner;
 
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.opengl.GLES20;
+import android.opengl.GLUtils;
 import android.opengl.GLSurfaceView;
 import android.opengl.Matrix;
 import java.nio.ByteBuffer;
@@ -16,6 +20,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private volatile int state = READY;
     private volatile int score = 0, coins = 0;
     private int program, aPosition, uMvp, uColor;
+    private final Context context;
+    private int textureProgram, texPosition, texCoord, texMvp, texSampler, hasinaTexture;
+    private FloatBuffer spriteBuffer;
     private FloatBuffer cubeBuffer, sphereBuffer;
     private int cubeCount, sphereCount;
     private final float[] projection = new float[16], view = new float[16], vp = new float[16];
@@ -33,6 +40,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         boolean active = true;
         Entity(int lane, int type, float z) { this.lane=lane; this.type=type; this.z=z; }
     }
+
+    public GameRenderer(Context context) { this.context = context.getApplicationContext(); }
 
     public int getState() { return state; }
     public int getScore() { return score; }
@@ -81,6 +90,44 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         sphereBuffer = buffer(makeSphere(12,16));
         cubeCount = 36;
         sphereCount = sphereBuffer.capacity()/3;
+        String texturedVertex =
+            "uniform mat4 uMvp; attribute vec3 aPosition; attribute vec2 aTexCoord; varying vec2 vTexCoord; " +
+            "void main(){ gl_Position=uMvp*vec4(aPosition,1.0); vTexCoord=aTexCoord; }";
+        String texturedFragment =
+            "precision mediump float; uniform sampler2D uTexture; varying vec2 vTexCoord; " +
+            "void main(){ gl_FragColor=texture2D(uTexture,vTexCoord); }";
+        int tvs = compile(GLES20.GL_VERTEX_SHADER, texturedVertex);
+        int tfs = compile(GLES20.GL_FRAGMENT_SHADER, texturedFragment);
+        textureProgram = GLES20.glCreateProgram();
+        GLES20.glAttachShader(textureProgram, tvs);
+        GLES20.glAttachShader(textureProgram, tfs);
+        GLES20.glLinkProgram(textureProgram);
+        int[] linked = new int[1];
+        GLES20.glGetProgramiv(textureProgram, GLES20.GL_LINK_STATUS, linked, 0);
+        if (linked[0] == 0) throw new RuntimeException("Texture shader link failed: " + GLES20.glGetProgramInfoLog(textureProgram));
+        texPosition = GLES20.glGetAttribLocation(textureProgram, "aPosition");
+        texCoord = GLES20.glGetAttribLocation(textureProgram, "aTexCoord");
+        texMvp = GLES20.glGetUniformLocation(textureProgram, "uMvp");
+        texSampler = GLES20.glGetUniformLocation(textureProgram, "uTexture");
+        spriteBuffer = buffer(new float[]{
+            -0.88f,0f,0f, 0f,1f,
+             0.88f,0f,0f, 1f,1f,
+            -0.88f,2.75f,0f, 0f,0f,
+             0.88f,2.75f,0f, 1f,0f
+        });
+        int[] textures = new int[1];
+        GLES20.glGenTextures(1, textures, 0);
+        hasinaTexture = textures[0];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, hasinaTexture);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        Bitmap character = BitmapFactory.decodeResource(context.getResources(), R.drawable.hasina_runner);
+        if (character == null) throw new RuntimeException("Could not load Hasina character texture");
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, character, 0);
+        character.recycle();
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
         lastFrame = 0;
     }
 
@@ -147,7 +194,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnableVertexAttribArray(aPosition);
         drawWorld();
         drawEntities();
-        drawRunner();
+        drawHasinaSprite();
         GLES20.glDisableVertexAttribArray(aPosition);
     }
 
@@ -253,35 +300,36 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         }
     }
 
-    private void drawRunner() {
-        float x = playerX;
-        float bob = (state == RUNNING && playerY < 0.1f) ? (float)Math.sin(elapsed*13f)*0.045f : 0;
-        float crouch = slideTimer > 0 ? 0.56f : 1f;
-        float base = playerY + bob;
-        // Skirt / sari silhouette.
-        drawCube(x,0.72f*crouch+base,0.28f,0.86f,1.05f*crouch,0.5f,0xff147a58);
-        drawCube(x+0.22f,0.74f*crouch+base,0.545f,0.11f,1.02f*crouch,0.035f,0xffe24f54);
-        drawCube(x-0.03f,1.22f*crouch+base,0.565f,0.68f,0.15f,0.045f,0xffe24f54);
-
-        // Shoulders, arms and hands.
-        drawCube(x-0.48f,1.35f*crouch+base,0.29f,0.24f,0.67f*crouch,0.25f,0xffd9a27f);
-        drawCube(x+0.48f,1.35f*crouch+base,0.29f,0.24f,0.67f*crouch,0.25f,0xffd9a27f);
-        drawCube(x-0.48f,1.02f*crouch+base,0.34f,0.18f,0.16f,0.19f,0xffd9a27f);
-        drawCube(x+0.48f,1.02f*crouch+base,0.34f,0.18f,0.16f,0.19f,0xffd9a27f);
-
-        // Head and dark hair: intentionally playful, low-poly caricature.
-        drawSphere(x,1.92f*crouch+base,0.31f,0.35f,0.39f,0.32f,0xffd9a27f);
-        drawSphere(x,2.12f*crouch+base,0.19f,0.36f,0.24f,0.33f,0xff191d20);
-        drawSphere(x,1.80f*crouch+base,-0.005f,0.31f,0.34f,0.25f,0xff202428);
-        // Glasses and eyes face the camera (+Z).
-        drawCube(x-0.13f,1.96f*crouch+base,0.602f,0.16f,0.075f,0.035f,0xff303438);
-        drawCube(x+0.13f,1.96f*crouch+base,0.602f,0.16f,0.075f,0.035f,0xff303438);
-        drawCube(x,1.96f*crouch+base,0.622f,0.10f,0.035f,0.03f,0xff303438);
-        drawCube(x,1.78f*crouch+base,0.604f,0.10f,0.025f,0.025f,0xff7c4d3e);
-
-        // Feet.
-        drawCube(x-0.23f,0.12f+base,0.32f,0.26f,0.22f,0.48f,0xff29333a);
-        drawCube(x+0.23f,0.12f+base,0.32f,0.26f,0.22f,0.48f,0xff29333a);
+    private void drawHasinaSprite() {
+        float bob = (state == RUNNING && playerY < 0.1f) ? (float)Math.sin(elapsed*13f)*0.045f : 0f;
+        float crouch = slideTimer > 0 ? 0.72f : 1f;
+        Matrix.setIdentityM(model,0);
+        Matrix.translateM(model,0,playerX,playerY + bob + (slideTimer > 0 ? 0.02f : 0f),0.30f);
+        Matrix.scaleM(model,0,1f,crouch,1f);
+        Matrix.multiplyMM(mvp,0,vp,0,model,0);
+        GLES20.glUseProgram(textureProgram);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA,GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glDepthMask(false);
+        GLES20.glUniformMatrix4fv(texMvp,1,false,mvp,0);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,hasinaTexture);
+        GLES20.glUniform1i(texSampler,0);
+        GLES20.glEnableVertexAttribArray(texPosition);
+        GLES20.glEnableVertexAttribArray(texCoord);
+        FloatBuffer positions = spriteBuffer.duplicate();
+        positions.position(0);
+        GLES20.glVertexAttribPointer(texPosition,3,GLES20.GL_FLOAT,false,20,positions);
+        FloatBuffer uvs = spriteBuffer.duplicate();
+        uvs.position(3);
+        GLES20.glVertexAttribPointer(texCoord,2,GLES20.GL_FLOAT,false,20,uvs);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);
+        GLES20.glDisableVertexAttribArray(texPosition);
+        GLES20.glDisableVertexAttribArray(texCoord);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,0);
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glUseProgram(program);
     }
 
     private void drawCube(float x,float y,float z,float sx,float sy,float sz,int color) {
