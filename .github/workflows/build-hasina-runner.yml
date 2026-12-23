@@ -1,0 +1,33 @@
+name: Build Hasina Runner APK
+on:
+  push:
+    branches: [ hasina-runner ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Assemble Hasina Runner
+        run: gradle :runner:assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp runner/build/outputs/apk/debug/runner-debug.apk Hasina-Runner-debug.apk
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hasina-Runner-APK
+          path: Hasina-Runner-debug.apk
+          if-no-files-found: error
+          retention-days: 30
