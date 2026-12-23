@@ -23,11 +23,11 @@ jobs:
       - name: Assemble Hasina Runner
         run: gradle :runner:assembleDebug --no-daemon
       - name: Rename APK
-        run: cp runner/build/outputs/apk/debug/runner-debug.apk Hasina-Runner-debug.apk
+        run: cp runner/build/outputs/apk/debug/runner-debug.apk Hasina-Runner-v2-debug.apk
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Hasina-Runner-APK
+          name: Hasina-Runner-v2-APK
           path: Hasina-Runner-debug.apk
           if-no-files-found: error
           retention-days: 30
